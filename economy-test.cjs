@@ -1,5 +1,5 @@
 const vm=require('vm'),assert=require('assert'),fs=require('fs');
-const code=fs.readFileSync('dist/index.html','utf8').split('<script>')[1].split('</script>')[0];
+const code=fs.readFileSync(fs.existsSync('dist/index.html')?'dist/index.html':'index.html','utf8').split('<script>')[1].split('</script>')[0];
 const noop=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
 let storage={};
 function launch(){let els={},timers=[],env={localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]},matchMedia:()=>({matches:false}),setInterval:(fn,t)=>timers.push({fn,t}),document:{hidden:false,querySelector:()=>({getContext:()=>ctx}),querySelectorAll:()=>[],getElementById:id=>els[id]??={style:{},animate:()=>({cancel:noop}),showModal(){this.open=true},close(){this.open=false},click(){if(!this.disabled)this.onclick()}}}};vm.createContext(env);vm.runInContext(code,env);return {env,els,run:x=>vm.runInContext(x,env),timers}}
