@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zero to Billionaire • Chai Street</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10132a;color:#fff9ec;font:16px system-ui,sans-serif}main{max-width:1140px;margin:auto;padding:22px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:clamp(18px,3vw,30px);letter-spacing:-1px;font-weight:1000;margin:0;font-style:italic}em{color:#ffca53}button,select{cursor:pointer;touch-action:manipulation;background:#30365a;color:inherit;border:1px solid #505779;border-radius:12px;padding:12px;font:bold 15px system-ui;box-shadow:0 3px #090d22}button:active{transform:translateY(2px)}button:hover{filter:brightness(1.14)}button:disabled{opacity:.52;cursor:default}section,aside,dialog{background:#1c2140;border:1px solid #353c60;border-radius:20px;overflow:hidden;color:inherit}article{display:grid;grid-template-columns:1.75fr 1fr;gap:18px}nav{margin:22px 0;background:#1c2140;border-radius:15px;padding:16px 4%}small{display:block;color:#bbc1df;font-size:13px;font-weight:500}nav b{font-size:clamp(16px,3vw,26px);font-variant-numeric:tabular-nums}nav div:first-child b{color:#75f4bd}canvas{display:block;width:100%;image-rendering:pixelated}aside,.pad,dialog{padding:20px}h2{margin:0;font-size:21px}.go{background:#ffca53;box-shadow:0 4px #bc6626;color:#281e28;border:none;font-size:19px;font-weight:900;width:100%;padding:15px;margin-top:15px}.green{color:#74efc1}.track{height:9px;border-radius:10px;background:#10142d;overflow:hidden;margin:12px 0}.bar{height:100%;background:#6ee5c1;transition:width .3s}aside .row{margin:14px 0}aside button{width:100%;text-align:left;margin:6px 0}hr{border:0;border-bottom:1px solid #373e63;margin:20px 0}footer{color:#b0b8da;font-size:13px;margin-top:20px}dialog{width:min(400px,92%);line-height:1.5}dialog::backdrop{background:#090b21be}#msg{margin:10px 0 0;min-height:22px;font-size:14px}#tools{display:flex;gap:8px}strong{color:#ffce71}select{padding:8px}#scene{position:relative}#float{position:absolute;left:47%;top:40%;font:bold 24px system-ui;text-shadow:0 2px 3px #24243e;color:#fff;pointer-events:none}
+@media(max-width:760px){article{grid-template-columns:1fr;gap:14px}main{padding:12px}nav{margin:14px 0;padding:12px}aside,.pad{padding:14px}header button{font-size:13px;padding:9px}small{font-size:12px}h2{font-size:18px}.go{margin-top:10px}header h1{max-width:60%}}
+</style><main><header><h1>ZERO TO <em>BILLIONAIRE</em></h1><div id="tools"><button id="help">How to play</button><button id="reset" aria-label="Restart game">↻</button></div></header>
+<nav><div><small>Cash</small><b id="cash"></b></div><div><small>Stock</small><b id="stock"></b></div><div><small>Orders served</small><b id="served"></b></div><div><small>Shift</small><b id="shift"></b></div></nav>
+<article><section><div id="scene"><canvas width="320" height="180" aria-label="Pixel art chai stall on a bustling city street"></canvas><span id="float"></span></div><div class="pad"><div class="row"><div><small id="loc"></small><h2 id="order"></h2></div><b class="green" id="value"></b></div><button class="go" id="sell"></button><div id="msg" role="status"></div></div></section>
+<aside><h2 id="goal"></h2><div class="track"><div class="bar" id="bar"></div></div><small id="progress"></small><button id="expand"></button><hr><h2>Shop management</h2><div class="row"><label for="price">Price per cup</label><select id="price"><option value="20">₹20</option><option value="30">₹30</option><option value="40">₹40</option></select></div><small id="demand"></small><button id="buy"></button><button id="upgrade"></button><button id="hire"></button><hr><div class="row"><small>Total sales</small><b id="sales"></b></div><div class="row"><small>Total spending</small><b id="spent"></b></div></aside></article><footer id="save">Progress saves on this device · All money is virtual</footer></main>
+<dialog id="modal"><h2 id="title"></h2><p id="body"></p><button id="close">Close</button> <button id="confirm">Start over</button></dialog>
+<script>
+const $=id=>document.getElementById(id),money=n=>'₹'+n.toLocaleString('en-IN'),key='ztb.chai.v1',shops=['Chai cart','Corner café','Chai house','Flagship store'],goals=[1500,3200,6500,10000],names=['Mira','Aman','Ria','Kabir','Ali','Neha','Sam','Tara'];
+let s={cash:1000,stock:20,n:0,stage:0,p:30,level:0,staff:false,sales:0,spent:0,won:false},anim;
+try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{}
+const put=(id,v)=>$(id).textContent=v,qty=()=>[2,1,3,2,4,1,2,3][s.n%8]+s.stage+s.level+(30-s.p)/10,need=()=>Math.max(1,qty()),cost=()=>[350,800,1600][s.level],batch=()=>10+5*s.stage;
+function pay(x){s.cash-=x;s.spent+=x}
+function dialog(t,b,reset=false){put('title',t);put('body',b);$('confirm').hidden=!reset;$('modal').showModal()}
+function render(m){
+if(m!==undefined)put('msg',m);
+let g=goals[s.stage],q=need(),short=s.stock<q;
+if(!s.won&&s.stage===3&&s.cash>=g){s.won=true;dialog('Chai empire complete!','You built a flagship store and saved ₹10,000. Keep trading for a higher score or restart to beat your order count.')}
+for(const [k,v] of Object.entries({cash:money(s.cash),stock:s.stock+' cups',served:s.n,shift:1+Math.floor(s.n/10),loc:'CHAI STREET  /  '+shops[s.stage].toUpperCase(),order:names[s.n%8]+' wants '+q+(q===1?' cup':' cups'),value:'+'+money(q*s.p),sell:short?'Restock to serve →':'Serve chai  →',goal:s.won?'Empire complete':s.stage===3?'Save ₹10,000':'Open a '+shops[s.stage+1].toLowerCase(),progress:money(s.cash)+' / '+money(g)+' cash',expand:'Open for '+money(g)+' · Larger orders',demand:['Bigger orders · ₹10 margin per cup','Regular orders · ₹20 margin per cup','Smaller orders · ₹30 margin per cup'][s.p/10-2],buy:'Restock '+batch()+' cups  ·  '+money(batch()*10),upgrade:s.level<3?'Upgrade kettle  ·  '+money(cost())+'  (+1 cup/order)':'Kettle fully upgraded',hire:s.staff?'Assistant active · Serves every 4s':'Hire assistant  ·  ₹650  (auto-serve)',sales:money(s.sales),spent:money(s.spent)}))put(k,v);
+$('price').value=s.p;$('bar').style.width=(s.won?100:Math.min(100,100*s.cash/g))+'%';$('expand').hidden=s.stage===3;$('expand').disabled=s.cash<g;$('upgrade').disabled=s.level===3||s.cash<cost()+batch()*10;$('hire').disabled=s.staff||s.cash<650+batch()*10;$('buy').disabled=s.cash<batch()*10;
+try{localStorage.setItem(key,JSON.stringify(s))}catch{put('save','Storage unavailable · Progress lasts for this session')}
+}
+function serve(auto=false){if(s.stock<need()){if(!auto)$('buy').click();return}
+let q=need(),a=q*s.p;s.stock-=q;s.n++;s.sales+=a;s.cash+=a;put('float','+'+money(a));anim?.cancel();anim=$('float').animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-55px)'}],{duration:700,fill:'forwards'});render(s.stock<need()?'Low stock! Restock for the next order.':s.n%10===0?'New shift! '+s.n+' orders served.':'Sold '+q+' cups · '+money(a-q*10)+' gross profit')}
+$('sell').onclick=()=>serve();$('price').onchange=e=>{s.p=+e.target.value;render('New price applied to the current order.')};
+$('buy').onclick=()=>{pay(batch()*10);s.stock+=batch();render('Fresh supplies arrived!')};
+$('upgrade').onclick=()=>{pay(cost());s.level++;render('Kettle upgraded! One more cup per order.')};
+$('hire').onclick=()=>{pay(650);s.staff=true;render('Assistant hired. Keep the shop stocked.')};
+$('expand').onclick=()=>{pay(goals[s.stage]);s.stage++;s.stock+=40;render('New location! 40 opening cups included.')};
+$('help').onclick=()=>dialog('Build your chai empire','Serve orders to collect cash. Each cup costs ₹10 to restock. Change the price to balance demand and profit. Every 10 orders starts a shift. Upgrades reserve enough cash for one refill. Open all four locations and save ₹10,000 to win. Your assistant works while this tab is active.');
+$('reset').onclick=()=>dialog('Restart game?','This erases your saved shop on this device.',true);$('confirm').onclick=()=>{try{localStorage.removeItem(key)}catch{}location.reload()};$('close').onclick=()=>$('modal').close();
+setInterval(()=>{if(s.staff&&!document.hidden&&!$('modal').open)serve(true)},4000);render('Serve your first order to start growing.');if(s.n)put('msg','Welcome back to Chai Street!');
+const c=document.querySelector('canvas').getContext('2d'),r=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.floor(x),Math.floor(y),w,h)},ink='#322643',gold='#ffc650',cream='#fff1bc',red='#e94939';
+function person(x,y,i){let shirt=['#f96745','#4dd8ab','#bc89fc','#ffbc46','#6693ef','#f581aa','#58d8ed','#e96559'][i%8],skin=['#e39463','#9f543e','#fcbc81'][i%3];r(x-7,y+1,15,2,'#65516b');for(let d of [-5,2]){r(x+d,y-10,4,11,ink);r(x+d-1,y-1,6,2,'#30213b')}r(x-7,y-21,14,13,shirt);r(x-5,y-31,11,11,skin);r(x-6,y-33,12,5,ink);r(x-4,y-35,7,3,ink);r(x+4,y-30,3,7,ink);r(x-4,y-26,2,2,ink);r(x-8,y-18,3,7,skin);r(x+3,y-17,3,7,skin);if(i%2)r(x+6,y-28,3,10,ink)}
+function draw(){let t=Date.now()/600,k=s.stage,paint=['#e6493e','#167a85','#854bab','#185bad'][k],sky=c.createLinearGradient(0,0,0,120);sky.addColorStop(0,'#747ad9');sky.addColorStop(.58,'#ffa297');sky.addColorStop(1,'#ffdd95');r(0,0,320,180,sky);
+c.fillStyle='#ffe490';c.beginPath();c.arc(247,41,21,0,7);c.fill();
+for(let i=0;i<12;i++){let x=(i*87+t*1.4)%360-30;r(x,9+i*5,24,2,'#ffcfb87a')}
+for(let j=0;j<2;j++)for(let i=0;i<16;i++){let x=i*23-j*10,y=40+((i*43+j*21)%51)+j*17;r(x,y,22,130-y,j?'#685786':'#a87698');r(x+5,y-6,8,7,j?'#685786':'#a87698');for(let a=0;a<3;a++)for(let b=y+5;b<120;b+=10)r(x+3+a*6,b,3,5,(a+b+i)%3?'#423e714f':'#ffe293')}
+r(0,119,320,61,'#8a7896');r(0,125,320,3,ink);r(0,157,320,23,'#454267');for(let i=0;i<8;i++)r(i*46,170,24,2,'#efad80');
+for(let x of [28,293]){r(x,60,5,75,ink);for(let j=0;j<14;j++){let a=Math.sin(j*73)*19,b=Math.cos(j*12)*21;r(x+a-12,60+b,25,24,'#194653');r(x+a-11,58+b,21,16,'#20806c');r(x+a-9,59+b,13,6,'#58b570')}}
+for(let x=0;x<320;x++){let y=6+17*Math.sin(x/102);r(x,y,1,1,ink);if(x%19===0){r(x,y,1,4,ink);r(x-1,y+4,3,4,gold)}}
+r(48,146,166,5,'#5f5275');r(61,64,139,78,ink);r(66,70,129,59,'#844345');for(let x=69;x<195;x+=9)r(x,73,6,46,'#9c5341');
+for(let x=76;x<113;x+=9){r(x,86,6,11,cream);r(x,85,6,3,gold)}r(71,97,47,3,ink);
+for(let x of [60,190])r(x,70,6,67,ink);
+r(77,32,107,26,ink);r(79,34,103,22,gold);c.fillStyle=ink;c.textAlign='center';c.font='bold 14px monospace';c.fillText(['CHAI CART','CHAI CAFÉ','CHAI HOUSE','CHAI ROYAL'][k],130,50);
+for(let i=0;i<11;i++){let x=48+i*15;r(x,57,15,20,ink);r(x,57,15,14,i%2?cream:paint);r(x+1,71,13,5,i%2?'#edbe8a':paint)}
+person(133,117+Math.sin(t),1);if(s.staff)person(100,115,4);
+r(55,111,151,33,ink);r(59,116,143,25,paint);r(53,109,155,5,gold);for(let x of [71,181]){r(x,137,12,12,ink);r(x+3,140,6,6,'#c6a1a3')}
+r(91,120,80,17,ink);c.fillStyle=cream;c.font='bold 10px monospace';c.fillText('HOT • CHAI',131,132);
+r(153,95,21,14,ink);r(155,96,17,11,'#a8ced8');r(149,93,29,3,ink);r(159,90,9,4,ink);
+for(let i=0;i<8;i++)r(161+Math.sin(t+i)*4,88-i*2,5,2,'#fff4ddaa');
+for(let i=0;i<3;i++)r(72+i*9,102,6,7,cream);
+for(let j=0;j<3;j++)person(220+24*j,147+j%2*4+Math.sin(t+j),s.n+j);
+r(208,81,46,23,ink);r(210,83,42,19,cream);r(218,102,5,5,cream);c.fillStyle=ink;c.font='bold 11px monospace';c.fillText(need()+'x',222,96);r(235,89,9,8,red);r(244,90,3,5,red);
+}draw();setInterval(draw,80)
+</script></html>
